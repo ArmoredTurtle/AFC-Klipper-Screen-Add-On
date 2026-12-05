@@ -821,7 +821,7 @@ class Panel(ScreenPanel):
             icon_button.set_image(icon)
             icon_button.set_always_show_image(True)
             icon_button.set_halign(Gtk.Align.START)
-            icon_button.connect("clicked", self.show_selector_grid, lane)
+            icon_button.connect("clicked", self.on_spool_clicked, lane)
             icon_button.get_style_context().add_class("no-background")
             overlay.add(icon_button)
 
@@ -1228,13 +1228,60 @@ class Panel(ScreenPanel):
         self.on_refresh_clicked(button)
         self.screen_stack.set_visible_child_name("sensor_grid")
 
+    def _spoolman_panel_installed(self):
+        """
+        True only if both Spoolman panels are installed and the stock one is recent enough.
+        """
+        try:
+            import ks_includes.screen_panel as sp_module
+            ks_root = os.path.dirname(os.path.dirname(os.path.abspath(sp_module.__file__)))
+            if not all(os.path.isfile(os.path.join(ks_root, "panels", name))
+                       for name in ("spoolman.py", "afc_spoolman.py")):
+                return False
+            # Older KlipperScreen releases lack methods that afc_spoolman calls
+            from panels.spoolman import Panel as SpoolmanPanel
+            return all(hasattr(SpoolmanPanel, name)
+                       for name in ("update_active_spool", "_scroll_to_active"))
+        except Exception as e:
+            logging.debug(f"Spoolman panel availability check failed: {e}")
+            return False
+
+    def on_spool_clicked(self, button, lane):
+        """
+        Open the Spoolman panel if available, otherwise the manual spool editor.
+        Moonraker is checked every time as the flags in AFC and KS can be stale
+        """
+        if self.spoolman and self._spoolman_panel_installed():
+            if self._screen._ws.send_method(
+                "server.info", {}, self._open_spool_editor, button, lane
+            ):
+                return
+        self.show_selector_grid(button, lane)
+
+    def _open_spool_editor(self, response, method, params, button, lane):
+        # The user may have left the panel while waiting for the reply
+        if not self.update_info:
+            return
+        try:
+            enabled = "spoolman" in response["result"]["components"]
+        except (KeyError, TypeError):
+            logging.error(f"Could not read Moonraker components: {response}")
+            enabled = False
+        if enabled:
+            try:
+                self.selected_lane = lane
+                # One panel per lane: KlipperScreen caches panels by panel_name
+                self._screen.show_panel("afc_spoolman", f"Spool {lane.name}",
+                                        panel_name=f"afc_spoolman_{lane.name}", lane=lane.name)
+                return
+            except Exception as e:
+                logging.exception(f"Failed to open Spoolman panel, falling back: {e}")
+        self.show_selector_grid(button, lane)
+
     def show_selector_grid(self, button, lane):
         """
         Switch to the selector grid and populate input fields with the lane's information.
         """
-        if self.spoolman is not None:
-            self._screen.show_popup_message(_("Spoolman not currently supported, manual spool set available"),2)
-
         logging.info(f"Switching to selector grid for lane: {lane.name}")
         self.selected_lane = lane  # Store the selected lane
 
@@ -2535,7 +2582,7 @@ class Panel(ScreenPanel):
         """
         logging.info(f"Update Spool button clicked with color: {self.selected_color}")
 
-        if self.spoolman is not None:
+        if self.spoolman:
             self._screen._send_action(button, "printer.gcode.script", {
                 "script": f'SET_SPOOL_ID LANE={self.selected_lane.name} SPOOL_ID=""'
             })
