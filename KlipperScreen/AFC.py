@@ -1230,13 +1230,18 @@ class Panel(ScreenPanel):
 
     def _spoolman_panel_installed(self):
         """
-        True only if both the stock and per-lane Spoolman panels are installed.
+        True only if both Spoolman panels are installed and the stock one is recent enough.
         """
         try:
             import ks_includes.screen_panel as sp_module
             ks_root = os.path.dirname(os.path.dirname(os.path.abspath(sp_module.__file__)))
-            return all(os.path.isfile(os.path.join(ks_root, "panels", name))
-                       for name in ("spoolman.py", "afc_spoolman.py"))
+            if not all(os.path.isfile(os.path.join(ks_root, "panels", name))
+                       for name in ("spoolman.py", "afc_spoolman.py")):
+                return False
+            # Older KlipperScreen releases lack methods that afc_spoolman calls
+            from panels.spoolman import Panel as SpoolmanPanel
+            return all(hasattr(SpoolmanPanel, name)
+                       for name in ("update_active_spool", "_scroll_to_active"))
         except Exception as e:
             logging.debug(f"Spoolman panel availability check failed: {e}")
             return False
