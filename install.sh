@@ -142,12 +142,16 @@ function install_files() {
   if [ ! -L "$klipperscreen_dir/panels/AFC.py" ]; then
     ln -s "$afc_klipperscreen_path/KlipperScreen/AFC.py" "$klipperscreen_dir/panels/AFC.py"
   fi
+  if [ ! -L "$klipperscreen_dir/panels/afc_spoolman.py" ]; then
+    ln -s "$afc_klipperscreen_path/KlipperScreen/afc_spoolman.py" "$klipperscreen_dir/panels/afc_spoolman.py"
+  fi
   if [ ! -d "$klipperscreen_dir/afc_icons" ]; then
     ln -s "$afc_klipperscreen_path/KlipperScreen/afc_icons" "$klipperscreen_dir/afc_icons"
   fi
 
   exclude_paths=(
     "panels/AFC.py"
+    "panels/afc_spoolman.py"
     "**/afc_icons"
   )
   exclude_file="$klipperscreen_dir/.git/info/exclude"
@@ -230,6 +234,7 @@ function uninstall() {
   echo "[INFO] Uninstalling AFC-Klipper-Screen-Add-On..."
   rm -f "$printer_config/AFC_menu.conf"
   rm -f "$klipperscreen_dir/panels/AFC.py"
+  rm -f "$klipperscreen_dir/panels/afc_spoolman.py"
   rm -rf "$klipperscreen_dir/afc_icons"
   echo "[INFO] Uninstall complete."
   exit 0

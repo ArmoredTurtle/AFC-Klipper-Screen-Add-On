@@ -23,6 +23,12 @@ Options:
   -h                     Show this help message
 ```
 
+### Spoolman
+
+If Spoolman is enabled and KlipperScreen's stock Spoolman panel is installed, tapping a loaded lane's spool in the Lanes view opens a Spoolman list for that lane. Selecting a spool assigns it to the lane with `SET_SPOOL_ID`. Otherwise the manual "Change Spool" editor opens as before.
+
+If you are upgrading an existing install, run `./install.sh` again to link the new `afc_spoolman.py` panel.
+
 <a name="installation"></a>
 ## Installation
 
@@ -46,6 +52,7 @@ If you have a custom installation of KlipperScreen or prefer to install the add-
 1. Download the necessary files from this repository.
 
 - `AFC.py`: This is the main panel file for the AFC feature. This should be placed in the KlipperScreen `panels` folder.
+- `afc_spoolman.py`: Per-lane Spoolman panel. This should also be placed in the KlipperScreen `panels` folder.
 - `afc_icons`: This folder contains the icons used in the AFC panel. This directory should be placed in the base 
   KlipperScreen folder.
 - `AFC_menu.conf`: This is the configuration file for the AFC menu. This should be placed in the `~/printer_data/config` 
